@@ -29,13 +29,22 @@ export function CardStage({ room, myId, roundDeadline, cardShakeNonce }: CardSta
       setRemainingPct(room.roundStatus === 'open' ? 100 : 0);
       return;
     }
+    let timer = 0;
     const update = () => {
       const left = Math.max(0, roundDeadline - Date.now());
       setRemainingPct((left / ROUND_TIMEOUT_MS) * 100);
+      if (left <= 0 && timer) {
+        window.clearInterval(timer);
+        timer = 0;
+      }
     };
     update();
-    const timer = window.setInterval(update, 60);
-    return () => window.clearInterval(timer);
+    if (roundDeadline > Date.now()) {
+      timer = window.setInterval(update, 60);
+    }
+    return () => {
+      if (timer) window.clearInterval(timer);
+    };
   }, [roundDeadline, room.roundStatus]);
 
   useEffect(() => {

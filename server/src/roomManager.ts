@@ -159,12 +159,35 @@ export class RoomManager {
     this.gcTimer.unref?.();
   }
 
+  private releaseMatchData(room: RoomState): void {
+    room.deck = [];
+    room.lockedPlayerIds.clear();
+    room.lastResolution = null;
+    room.roundOpenedAt = null;
+    room.countdownStep = null;
+  }
+
+  private destroyRoom(roomId: string): void {
+    const room = this.rooms.get(roomId);
+    if (!room) return;
+    this.clearRoomTimers(room);
+    this.releaseMatchData(room);
+    room.players.clear();
+    room.chat.length = 0;
+    room.matchSummary = null;
+    for (const [socketId, meta] of this.socketMeta.entries()) {
+      if (meta.roomId === roomId) {
+        this.socketMeta.delete(socketId);
+      }
+    }
+    this.rooms.delete(roomId);
+  }
+
   public dispose(): void {
     clearInterval(this.gcTimer);
-    for (const room of this.rooms.values()) {
-      this.clearRoomTimers(room);
+    for (const roomId of Array.from(this.rooms.keys())) {
+      this.destroyRoom(roomId);
     }
-    this.rooms.clear();
     this.socketMeta.clear();
   }
 
@@ -701,9 +724,7 @@ export class RoomManager {
     this.clearRoomTimers(room);
     room.phase = 'finished';
     room.roundStatus = 'idle';
-    room.countdownStep = null;
-    room.roundOpenedAt = null;
-    room.lockedPlayerIds.clear();
+    this.releaseMatchData(room);
     room.finishedAt = Date.now();
     room.lastActivityAt = room.finishedAt;
 
@@ -834,8 +855,7 @@ export class RoomManager {
     room.lastActivityAt = Date.now();
 
     if (room.players.size === 0) {
-      room.allDisconnectedAt = Date.now();
-      this.clearRoomTimers(room);
+      this.destroyRoom(room.roomId);
       return;
     }
 
@@ -898,8 +918,7 @@ export class RoomManager {
       }
 
       if (shouldDelete) {
-        this.clearRoomTimers(room);
-        this.rooms.delete(roomId);
+        this.destroyRoom(roomId);
       }
     }
   }

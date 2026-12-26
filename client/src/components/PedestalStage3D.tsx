@@ -8,6 +8,7 @@ interface PedestalStage3DProps {
   level: GameLevel;
   disabled: boolean;
   locked: boolean;
+  paused?: boolean;
   lowPowerMode: boolean;
   highlightedAnswer: ItemId | null;
   lastPulse: PedestalPulse | null;
@@ -59,6 +60,39 @@ const INITIAL_YAW: Record<ItemId, number> = {
   cactus: 0.25,
 };
 
+function disposeMaterial(mat: THREE.Material): void {
+  const rec = mat as unknown as Record<string, unknown>;
+  const texKeys = [
+    'map',
+    'normalMap',
+    'roughnessMap',
+    'metalnessMap',
+    'emissiveMap',
+    'aoMap',
+    'alphaMap',
+  ];
+  for (const key of texKeys) {
+    const val = rec[key];
+    if (val && typeof (val as THREE.Texture).dispose === 'function') {
+      (val as THREE.Texture).dispose();
+    }
+  }
+  mat.dispose();
+}
+
+function disposeObject3D(root: THREE.Object3D): void {
+  root.traverse((child) => {
+    const mesh = child as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    mesh.geometry?.dispose();
+    if (Array.isArray(mesh.material)) {
+      mesh.material.forEach(disposeMaterial);
+    } else if (mesh.material) {
+      disposeMaterial(mesh.material);
+    }
+  });
+}
+
 function makePaintedWoodMaterial(hex: string): THREE.MeshStandardMaterial {
   const isWhite = hex.toUpperCase() === '#FFFFFF';
   return new THREE.MeshStandardMaterial({
@@ -74,6 +108,7 @@ export function PedestalStage3D({
   level,
   disabled,
   locked,
+  paused = false,
   lowPowerMode,
   highlightedAnswer,
   lastPulse,
@@ -86,12 +121,14 @@ export function PedestalStage3D({
   const slotsRef = useRef<PedestalSlot[]>([]);
   const wakeRef = useRef<(() => void) | null>(null);
   const lowPowerRef = useRef(lowPowerMode);
+  const pausedRef = useRef(paused);
   const hoveredIndexRef = useRef<number | null>(null);
   const answerRef = useRef<ItemId | null>(highlightedAnswer);
   const [hoveredId, setHoveredId] = useState<ItemId | null>(null);
   const [modelsReady, setModelsReady] = useState(0);
 
   lowPowerRef.current = lowPowerMode;
+  pausedRef.current = paused;
   answerRef.current = highlightedAnswer;
 
   useEffect(() => {
@@ -161,6 +198,9 @@ export function PedestalStage3D({
     });
 
     const slots: PedestalSlot[] = [];
+    const paintMaterials: THREE.Material[] = [];
+    const loadedScenes: THREE.Object3D[] = [];
+    const fallbackGeos: THREE.BufferGeometry[] = [];
     const loader = new GLTFLoader();
     let disposed = false;
 
@@ -220,20 +260,31 @@ export function PedestalStage3D({
       slots.push(slot);
 
       const paintMat = makePaintedWoodMaterial(item.hex);
+      paintMaterials.push(paintMat);
 
       loader.load(
         item.modelUrl,
         (gltf) => {
-          if (disposed) return;
           const obj = gltf.scene;
+          if (disposed) {
+            disposeObject3D(obj);
+            return;
+          }
           obj.traverse((child) => {
             if ((child as THREE.Mesh).isMesh) {
               const mesh = child as THREE.Mesh;
+              const oldMat = mesh.material;
+              if (Array.isArray(oldMat)) {
+                oldMat.forEach(disposeMaterial);
+              } else if (oldMat) {
+                disposeMaterial(oldMat);
+              }
               mesh.material = paintMat;
               mesh.castShadow = false;
               mesh.receiveShadow = false;
             }
           });
+          loadedScenes.push(obj);
 
           // Normalize scale & center on pedestal
           const box = new THREE.Box3().setFromObject(obj);
@@ -258,6 +309,7 @@ export function PedestalStage3D({
           // Fallback primitive so stage stays usable even if a GLB fails
           if (disposed) return;
           const fallbackGeo = new THREE.BoxGeometry(0.65, 0.65, 0.65);
+          fallbackGeos.push(fallbackGeo);
           const fallbackMesh = new THREE.Mesh(fallbackGeo, paintMat);
           fallbackMesh.position.y = 0.34;
           modelPivot.add(fallbackMesh);
@@ -295,7 +347,7 @@ export function PedestalStage3D({
       const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
       lastTs = ts;
 
-      let needsMoreFrames = !lowPowerRef.current;
+      let needsMoreFrames = !lowPowerRef.current && !pausedRef.current;
       const ans = answerRef.current;
 
       for (let i = 0; i < slots.length; i++) {
@@ -309,8 +361,8 @@ export function PedestalStage3D({
         s.hoverAmount += (targetHover - s.hoverAmount) * Math.min(1, dt * 14);
         if (Math.abs(s.hoverAmount - prevHover) > 0.002) needsMoreFrames = true;
 
-        // Idle rotation (only when NOT in lowPowerMode)
-        if (!lowPowerRef.current) {
+        // Idle rotation (only when active and NOT in lowPowerMode)
+        if (!lowPowerRef.current && !pausedRef.current) {
           s.angleY += dt * (isHovered ? 1.85 : 0.72);
         }
 
@@ -350,7 +402,7 @@ export function PedestalStage3D({
         }
 
         const answerLift = isAnswer ? 0.18 + Math.sin(ts * 0.01) * 0.06 : 0;
-        if (isAnswer) needsMoreFrames = true;
+        if (isAnswer && !pausedRef.current) needsMoreFrames = true;
 
         s.modelPivot.rotation.y = s.angleY;
         s.modelPivot.position.y = s.baseY + s.jumpY + s.hoverAmount * 0.1 + answerLift;
@@ -376,7 +428,7 @@ export function PedestalStage3D({
 
       renderer.render(scene, camera);
 
-      if (needsMoreFrames && !document.hidden) {
+      if (needsMoreFrames && !document.hidden && !pausedRef.current) {
         rafId = requestAnimationFrame(renderFrame);
       } else {
         running = false;
@@ -406,9 +458,14 @@ export function PedestalStage3D({
     return () => {
       disposed = true;
       wakeRef.current = null;
+      slotsRef.current = [];
+      hoveredIndexRef.current = null;
       document.removeEventListener('visibilitychange', onVisibility);
       resizeObserver.disconnect();
       if (rafId) cancelAnimationFrame(rafId);
+      loadedScenes.forEach(disposeObject3D);
+      fallbackGeos.forEach((g) => g.dispose());
+      paintMaterials.forEach((m) => m.dispose());
       baseGeo.dispose();
       capGeo.dispose();
       ringGeo.dispose();
@@ -417,14 +474,16 @@ export function PedestalStage3D({
       capMat.dispose();
       shadowMat.dispose();
       slots.forEach((s) => s.ringMat.dispose());
+      scene.clear();
+      renderer.renderLists?.dispose();
       renderer.dispose();
     };
   }, [level]);
 
-  // Wake RAF when toggling low power mode or answer highlight
+  // Wake RAF when toggling low power mode, answer highlight, or pause state
   useEffect(() => {
     wakeRef.current?.();
-  }, [lowPowerMode, highlightedAnswer]);
+  }, [lowPowerMode, highlightedAnswer, paused]);
 
   // Trigger jump / spin / shake / color pulse from store
   useEffect(() => {

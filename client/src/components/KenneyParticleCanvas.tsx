@@ -40,9 +40,12 @@ const POOL_SIZE = 96;
 export function KenneyParticleCanvas({ burstEvent, lowPowerMode, level }: KenneyParticleCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const spawnRef = useRef<((ev: BurstEvent) => void) | null>(null);
+  const clearRef = useRef<(() => void) | null>(null);
   const lastIdRef = useRef<number>(0);
   const levelRef = useRef<GameLevel>(level);
+  const lowPowerRef = useRef(lowPowerMode);
   levelRef.current = level;
+  lowPowerRef.current = lowPowerMode;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -111,7 +114,7 @@ export function KenneyParticleCanvas({ burstEvent, lowPowerMode, level }: Kenney
 
     const spawnBurst = (ev: BurstEvent) => {
       if (document.hidden) return;
-      const countScale = lowPowerMode ? 0.55 : 1;
+      const countScale = lowPowerRef.current ? 0.55 : 1;
 
       if (ev.kind === 'correct') {
         const cx = getColumnX(ev.item);
@@ -213,7 +216,20 @@ export function KenneyParticleCanvas({ burstEvent, lowPowerMode, level }: Kenney
       wake();
     };
 
+    const clearAll = () => {
+      for (let i = 0; i < POOL_SIZE; i++) {
+        pool[i].active = false;
+      }
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      running = false;
+      ctx.clearRect(0, 0, width, height);
+    };
+
     spawnRef.current = spawnBurst;
+    clearRef.current = clearAll;
 
     const tick = (ts: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
@@ -279,14 +295,24 @@ export function KenneyParticleCanvas({ burstEvent, lowPowerMode, level }: Kenney
 
     return () => {
       spawnRef.current = null;
+      clearRef.current = null;
+      clearAll();
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVisibility);
-      if (rafId) cancelAnimationFrame(rafId);
+      (Object.keys(images) as TexKey[]).forEach((k) => {
+        const img = images[k];
+        if (img) img.src = '';
+      });
     };
-  }, [lowPowerMode]);
+  }, []);
 
   useEffect(() => {
-    if (!burstEvent || burstEvent.id === lastIdRef.current) return;
+    if (!burstEvent) {
+      lastIdRef.current = 0;
+      clearRef.current?.();
+      return;
+    }
+    if (burstEvent.id === lastIdRef.current) return;
     lastIdRef.current = burstEvent.id;
     spawnRef.current?.(burstEvent);
   }, [burstEvent]);

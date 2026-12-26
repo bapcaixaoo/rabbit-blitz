@@ -71,6 +71,22 @@ let burstCounter = 1;
 let pulseCounter = 1;
 let preloadedCardsLv1 = false;
 let preloadedCardsLv2 = false;
+const activeTimers = new Set<number>();
+
+function scheduleTimer(fn: () => void, ms: number): void {
+  const id = window.setTimeout(() => {
+    activeTimers.delete(id);
+    fn();
+  }, ms);
+  activeTimers.add(id);
+}
+
+function clearTransientTimers(): void {
+  for (const id of activeTimers) {
+    window.clearTimeout(id);
+  }
+  activeTimers.clear();
+}
 
 function preloadStaticCards(level: GameLevel = 1): void {
   if (typeof window === 'undefined') return;
@@ -142,6 +158,21 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
       socket.on('connect', () => {
         set({ connected: true });
+        // Auto-rejoin if user is on /r/:roomId after refresh or reconnect
+        const urlRoomId = getRoomIdFromUrl();
+        const existingRoom = get().room;
+        const targetRoomId = existingRoom?.roomId || urlRoomId;
+        if (targetRoomId && existingRoom) {
+          socket.emit(
+            'room:join',
+            { roomId: targetRoomId, token: getOrCreatePlayerToken() },
+            (res: RoomAckResponse) => {
+              if (res.ok && res.state && res.playerId) {
+                set({ room: res.state, playerId: res.playerId });
+              }
+            },
+          );
+        }
       });
 
       socket.on('disconnect', () => {
@@ -152,10 +183,26 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         if (room.level === 2) preloadStaticCards(2);
         const deadline =
           room.roundStatus === 'open' && room.remainingMs !== null ? Date.now() + room.remainingMs : null;
+        if (room.phase === 'lobby') {
+          clearTransientTimers();
+          set({
+            room,
+            roundDeadline: null,
+            cardShakeNonce: 0,
+            emotes: [],
+            burstEvent: null,
+            pedestalPulse: null,
+            error: null,
+          });
+          return;
+        }
         set({ room, roundDeadline: deadline, error: null });
       });
 
       socket.on('round:countdown', (p: RoundCountdownPayload) => {
+        if (p.roundIndex === 1 && p.step === 3) {
+          clearTransientTimers();
+        }
         set((state) => {
           if (!state.room) return state;
           return {
@@ -171,6 +218,9 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
               lastResolution: null,
             },
             roundDeadline: null,
+            ...(p.roundIndex === 1 && p.step === 3
+              ? { burstEvent: null, pedestalPulse: null, emotes: [] }
+              : {}),
           };
         });
 
@@ -205,7 +255,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
           };
         });
         audio.play('cardSlide1', 0.72);
-        window.setTimeout(() => audio.play('cardPlace1', 0.55), 110);
+        scheduleTimer(() => audio.play('cardPlace1', 0.55), 110);
       });
 
       socket.on('round:wrong', (p: RoundWrongPayload) => {
@@ -286,7 +336,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
           audio.play('voTie', 0.9);
         } else if (p.winnerId === myId) {
           audio.play('voWin', 0.9);
-          window.setTimeout(() => audio.play('voCongrats', 0.85), 950);
+          scheduleTimer(() => audio.play('voCongrats', 0.85), 950);
         } else {
           audio.play('voLose', 0.85);
         }
@@ -297,7 +347,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
           emotes: [...state.emotes.slice(-5), e],
         }));
         audio.play('rollover1', 0.4);
-        window.setTimeout(() => {
+        scheduleTimer(() => {
           set((state) => ({
             emotes: state.emotes.filter((item) => item.id !== e.id),
           }));
@@ -315,24 +365,6 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
             unreadChat: state.showChat ? 0 : state.unreadChat + 1,
           };
         });
-      });
-
-      socket.on('connect', () => {
-        // Auto-rejoin if user is on /r/:roomId after refresh or reconnect
-        const urlRoomId = getRoomIdFromUrl();
-        const existingRoom = get().room;
-        const targetRoomId = existingRoom?.roomId || urlRoomId;
-        if (targetRoomId && existingRoom) {
-          socket.emit(
-            'room:join',
-            { roomId: targetRoomId, token: getOrCreatePlayerToken() },
-            (res: RoomAckResponse) => {
-              if (res.ok && res.state && res.playerId) {
-                set({ room: res.state, playerId: res.playerId });
-              }
-            },
-          );
-        }
       });
     }
 
@@ -472,12 +504,23 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   returnToLobby: () => {
+    audio.stopAll();
+    clearTransientTimers();
     audio.unlock();
     audio.play('click1', 0.65);
+    set({
+      roundDeadline: null,
+      cardShakeNonce: 0,
+      emotes: [],
+      burstEvent: null,
+      pedestalPulse: null,
+    });
     getSocket().emit('room:to_lobby');
   },
 
   leaveRoom: () => {
+    audio.stopAll();
+    clearTransientTimers();
     audio.unlock();
     audio.play('click1', 0.6);
     getSocket().emit('room:leave');
@@ -486,6 +529,10 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       room: null,
       playerId: null,
       roundDeadline: null,
+      cardShakeNonce: 0,
+      emotes: [],
+      burstEvent: null,
+      pedestalPulse: null,
       error: null,
       showChat: false,
       unreadChat: 0,

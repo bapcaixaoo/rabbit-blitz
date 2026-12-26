@@ -152,10 +152,27 @@ class AudioManager {
       osc.frequency.setValueAtTime(freq, now);
       gain.gain.setValueAtTime(0.08, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.onended = () => {
+        osc.disconnect();
+        gain.disconnect();
+      };
       osc.start(now);
       osc.stop(now + dur);
     } catch {
       // ignore fallback errors
+    }
+  }
+
+  public stopAll(): void {
+    for (const pool of this.pools.values()) {
+      for (const el of pool) {
+        try {
+          el.pause();
+          el.currentTime = 0;
+        } catch {
+          // ignore
+        }
+      }
     }
   }
 

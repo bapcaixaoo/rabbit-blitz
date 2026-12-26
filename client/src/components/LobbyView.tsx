@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Crown, Play, Users, BookOpen } from 'lucide-react';
 import {
   AVATAR_COLORS,
@@ -49,6 +49,16 @@ export function LobbyView({
   const [selectedLevel, setSelectedLevel] = useState<GameLevel>(1);
   const [joinCode, setJoinCode] = useState(urlRoomId ?? '');
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const me = room?.players.find((p) => p.id === myId) ?? null;
   const opp = room?.players.find((p) => p.id !== myId) ?? null;
@@ -59,7 +69,13 @@ export function LobbyView({
     const url = `${window.location.origin}/r/${room.roomId}`;
     navigator.clipboard?.writeText(url).catch(() => {});
     setCopied(true);
-    window.setTimeout(() => setCopied(false), 1800);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopied(false);
+      copyTimerRef.current = null;
+    }, 1800);
   };
 
   // Waiting room view (/r/:roomId)

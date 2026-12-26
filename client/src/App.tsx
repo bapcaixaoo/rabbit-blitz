@@ -186,6 +186,7 @@ export default function App() {
             level={room.level}
             disabled={room.phase !== 'playing' || room.roundStatus !== 'open'}
             locked={myLocked}
+            paused={room.phase !== 'playing'}
             lowPowerMode={lowPowerMode}
             highlightedAnswer={highlightedAnswer}
             lastPulse={pedestalPulse}
