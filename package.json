@@ -1,0 +1,21 @@
+{
+  "name": "rabbit-blitz",
+  "private": true,
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "build:shared": "npm --workspace=shared run build",
+    "build:cards": "npm run build:shared && node scripts/build-static-cards.mjs",
+    "build:client": "npm --workspace=client run build",
+    "build:server": "npm --workspace=server run build",
+    "build": "npm run build:shared && npm run build:client && npm run build:server",
+    "start": "node server/dist/index.js",
+    "verify:cards": "node scripts/verify-cards.mjs"
+  }
+}

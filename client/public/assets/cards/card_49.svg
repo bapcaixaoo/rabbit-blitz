@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480" width="360" height="480" shape-rendering="geometricPrecision">
+  
+    <defs>
+      <linearGradient id="bg_49" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#CBD5E1"/>
+        <stop offset="52%" stop-color="#94A3B8"/>
+        <stop offset="100%" stop-color="#64748B"/>
+      </linearGradient>
+      <radialGradient id="gl_49" cx="180" cy="165" r="225" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#CBD5E1" stop-opacity="0.72"/>
+        <stop offset="65%" stop-color="#94A3B8" stop-opacity="0.12"/>
+        <stop offset="100%" stop-color="#475569" stop-opacity="0.28"/>
+      </radialGradient>
+    </defs>
+    <rect width="360" height="480" fill="url(#bg_49)"/>
+    <rect width="360" height="480" fill="url(#gl_49)"/>
+  <path d="M0 325 Q95 270 190 315 T360 295 L360 480 L0 480 Z" fill="#7D8FA3" opacity="0.58"/><path d="M0 385 Q120 345 240 380 T360 365 L360 480 L0 480 Z" fill="#5B6B7F" opacity="0.62"/><circle cx="72" cy="86" r="46" fill="#B8C4D4" opacity="0.32"/><circle cx="295" cy="112" r="34" fill="#B8C4D4" opacity="0.24"/>
+  <g transform="translate(126.0 170) rotate(-8) scale(1.04)">
+    
+    <!-- shadow -->
+    <ellipse cx="0" cy="60" rx="70" ry="14" fill="#1E293B" opacity="0.25"/>
+    <!-- rear side depth -->
+    <path d="M0 -64 L66 48 L36 62 L0 54 Z" fill="#CBD5E1" stroke="#1E293B" stroke-width="5.5" stroke-linejoin="round"/>
+    <!-- front face -->
+    <path d="M0 -64 L-66 48 L0 62 L44 50 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="5.5" stroke-linejoin="round"/>
+    <!-- roof highlight -->
+    <path d="M-4 -50 L-50 40 L-30 44 Z" fill="#FFFFFF" opacity="0.34"/>
+    <!-- ridge bar -->
+    <line x1="0" y1="-64" x2="0" y2="62" stroke="#94A3B8" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
+    <!-- door flap opening -->
+    <path d="M-8 -8 L-30 56 L16 58 Z" fill="#94A3B8" stroke="#1E293B" stroke-width="4.8" stroke-linejoin="round"/>
+    <!-- door seam -->
+    <line x1="-8" y1="-8" x2="-8" y2="57" stroke="#1E293B" stroke-width="3.6" opacity="0.7"/>
+    <!-- top cap pin -->
+    <circle cx="0" cy="-64" r="6" fill="#FFFFFF" stroke="#1E293B" stroke-width="4"/>
+  
+  </g>
+  <g transform="translate(224.0 322) rotate(4) scale(1.24)">
+    
+    <!-- shadow -->
+    <ellipse cx="0" cy="36" rx="76" ry="12" fill="#1E293B" opacity="0.25"/>
+    <!-- outer hull -->
+    <path d="M-82 -14 Q-58 34 0 34 Q58 34 82 -14 L68 -24 Q0 -4 -68 -24 Z" fill="#DC2626" stroke="#1E293B" stroke-width="5.5" stroke-linejoin="round"/>
+    <!-- lower hull shade -->
+    <path d="M-66 8 Q0 32 66 8 Q48 28 0 28 Q-48 28 -66 8 Z" fill="#B91C1C" opacity="0.62"/>
+    <!-- inner cavity -->
+    <path d="M-68 -22 Q0 -34 68 -22 Q48 -4 0 -4 Q-48 -4 -68 -22 Z" fill="#7F1D1D" stroke="#1E293B" stroke-width="4.8" stroke-linejoin="round"/>
+    <!-- thwarts / seat benches -->
+    <rect x="-36" y="-23" width="12" height="15" rx="3" fill="#EF4444" stroke="#1E293B" stroke-width="3.5"/>
+    <rect x="-6" y="-26" width="12" height="19" rx="3" fill="#EF4444" stroke="#1E293B" stroke-width="3.5"/>
+    <rect x="24" y="-23" width="12" height="15" rx="3" fill="#EF4444" stroke="#1E293B" stroke-width="3.5"/>
+    <!-- top gunwale rim highlight -->
+    <path d="M-66 -17 Q0 -1 66 -17" fill="none" stroke="#F87171" stroke-width="6" stroke-linecap="round" opacity="0.58"/>
+  
+  </g>
+</svg>

@@ -1,0 +1,139 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+  background: radial-gradient(circle at 50% 24%, #1e293b 0%, #0f172a 58%, #020617 100%);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.font-display {
+  font-family: 'Baloo 2', system-ui, sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.safe-top {
+  padding-top: max(0.35rem, env(safe-area-inset-top));
+}
+
+.safe-bottom {
+  padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
+}
+
+/* 3D Card Flip */
+.card-scene {
+  perspective: 1100px;
+}
+
+.card-flipper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.card-flipper.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.card-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 1rem;
+  overflow: hidden;
+}
+
+.card-face-front {
+  transform: rotateY(180deg);
+}
+
+@keyframes card-shake {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  20% {
+    transform: translateX(-10px) rotate(-1.5deg);
+  }
+  40% {
+    transform: translateX(10px) rotate(1.5deg);
+  }
+  60% {
+    transform: translateX(-7px) rotate(-1deg);
+  }
+  80% {
+    transform: translateX(7px) rotate(1deg);
+  }
+}
+
+.animate-card-shake {
+  animation: card-shake 0.38s ease-in-out;
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-pop-in {
+  animation: pop-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+
+@keyframes emote-float {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.6);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1.1);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -26px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -46px) scale(0.92);
+  }
+}
+
+.animate-emote-float {
+  animation: emote-float 1.7s ease-out forwards;
+}
+
+/* Subtle table felt grid lines without blur */
+.table-surface {
+  background:
+    radial-gradient(circle at 50% 35%, rgba(56, 189, 248, 0.08), transparent 55%),
+    linear-gradient(180deg, rgba(15, 23, 42, 0.45) 0%, rgba(2, 6, 23, 0.65) 100%);
+}
