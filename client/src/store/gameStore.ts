@@ -1,17 +1,19 @@
 import { create } from 'zustand';
-import type {
-  ChatMessage,
-  EmoteEventPayload,
-  EmoteId,
-  ItemId,
-  MatchFinishedPayload,
-  PlayerPublicState,
-  RoomAckResponse,
-  RoomPublicState,
-  RoundCountdownPayload,
-  RoundResolutionPayload,
-  RoundRevealPayload,
-  RoundWrongPayload,
+import {
+  getItemIdsForLevel,
+  type ChatMessage,
+  type EmoteEventPayload,
+  type EmoteId,
+  type GameLevel,
+  type ItemId,
+  type MatchFinishedPayload,
+  type PlayerPublicState,
+  type RoomAckResponse,
+  type RoomPublicState,
+  type RoundCountdownPayload,
+  type RoundResolutionPayload,
+  type RoundRevealPayload,
+  type RoundWrongPayload,
 } from '@rabbit-blitz/shared';
 import { audio } from '../lib/audio';
 import { getOrCreatePlayerToken, getSocket, loadLowPower, saveColor, saveLowPower, saveName } from '../lib/socket';
@@ -45,8 +47,9 @@ interface GameStoreState {
   unreadChat: number;
 
   initListeners: () => () => void;
-  createRoom: (name: string, color: string) => Promise<string | null>;
+  createRoom: (name: string, color: string, level: GameLevel) => Promise<string | null>;
   joinRoom: (roomId: string, name: string, color: string) => Promise<boolean>;
+  updateLevel: (level: GameLevel) => Promise<void>;
   updateColor: (color: string) => Promise<void>;
   toggleReady: () => Promise<void>;
   startMatch: () => Promise<void>;
@@ -66,20 +69,28 @@ interface GameStoreState {
 let listenersBound = false;
 let burstCounter = 1;
 let pulseCounter = 1;
-let preloadedCards = false;
+let preloadedCardsLv1 = false;
+let preloadedCardsLv2 = false;
 
-function preloadStaticCards(): void {
-  if (preloadedCards || typeof window === 'undefined') return;
-  preloadedCards = true;
+function preloadStaticCards(level: GameLevel = 1): void {
+  if (typeof window === 'undefined') return;
+  if (level === 1 && preloadedCardsLv1) return;
+  if (level === 2 && preloadedCardsLv2) return;
+
+  if (level === 1) preloadedCardsLv1 = true;
+  if (level === 2) preloadedCardsLv2 = true;
+
+  const total = level === 2 ? 60 : 50;
+  const dir = level === 2 ? 'cards-lv2' : 'cards';
   let idx = 1;
   const loadNextBatch = () => {
-    const end = Math.min(50, idx + 4);
+    const end = Math.min(total, idx + 4);
     for (; idx <= end; idx++) {
       const img = new Image();
       img.decoding = 'async';
-      img.src = `/assets/cards/card_${String(idx).padStart(2, '0')}.svg`;
+      img.src = `/assets/${dir}/card_${String(idx).padStart(2, '0')}.svg`;
     }
-    if (idx <= 50) {
+    if (idx <= total) {
       window.setTimeout(loadNextBatch, 180);
     }
   };
@@ -138,6 +149,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       });
 
       socket.on('room:sync', (room: RoomPublicState) => {
+        if (room.level === 2) preloadStaticCards(2);
         const deadline =
           room.roundStatus === 'open' && room.remainingMs !== null ? Date.now() + room.remainingMs : null;
         set({ room, roundDeadline: deadline, error: null });
@@ -330,16 +342,17 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     };
   },
 
-  createRoom: (name, color) => {
+  createRoom: (name, color, level) => {
     audio.unlock();
     audio.play('click1', 0.7);
     saveName(name);
     saveColor(color);
+    if (level === 2) preloadStaticCards(2);
     set({ loading: true, error: null });
     return new Promise((resolve) => {
       getSocket().emit(
         'room:create',
-        { name, color, token: getOrCreatePlayerToken() },
+        { name, color, level, token: getOrCreatePlayerToken() },
         (res: RoomAckResponse) => {
           if (res.ok && res.state && res.roomId && res.playerId) {
             updateRoomUrl(res.roomId);
@@ -351,6 +364,23 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
           }
         },
       );
+    });
+  },
+
+  updateLevel: (level) => {
+    audio.unlock();
+    audio.play('click1', 0.55);
+    if (level === 2) preloadStaticCards(2);
+    return new Promise((resolve) => {
+      getSocket().emit('room:level', level, (res: RoomAckResponse) => {
+        if (!res.ok) {
+          set({ error: res.error || 'Không thể đổi Level.' });
+          audio.play('error', 0.5);
+        } else {
+          set({ error: null });
+        }
+        resolve();
+      });
     });
   },
 
@@ -428,6 +458,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const { room, playerId } = get();
     if (!room || room.phase !== 'playing' || room.roundStatus !== 'open') return;
     if (playerId && room.lockedPlayerIds.includes(playerId)) return;
+    if (!getItemIdsForLevel(room.level).includes(item)) return;
 
     set({ pedestalPulse: { id: ++pulseCounter, item, kind: 'pick' } });
     audio.play('click1', 0.55);

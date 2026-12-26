@@ -12,12 +12,13 @@ import {
   Zap,
 } from 'lucide-react';
 import { useState } from 'react';
-import type { EmoteId, PlayerPublicState } from '@rabbit-blitz/shared';
+import type { EmoteId, GameLevel, PlayerPublicState } from '@rabbit-blitz/shared';
 import { EmotePicker } from './EmotePicker';
 
 interface TopHudProps {
   players: PlayerPublicState[];
   myId: string | null;
+  level: GameLevel;
   roundIndex: number;
   totalRounds: number;
   muted: boolean;
@@ -36,6 +37,7 @@ interface TopHudProps {
 export function TopHud({
   players,
   myId,
+  level,
   roundIndex,
   totalRounds,
   muted,
@@ -81,12 +83,24 @@ export function TopHud({
             </div>
           )}
 
-          <div className="rounded-lg bg-slate-800/90 px-2 py-1 text-center border border-slate-700/70">
-            <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-400 leading-none">
-              Thẻ
-            </div>
-            <div className="font-display text-sm sm:text-base font-extrabold leading-tight text-white tabular-nums">
-              {Math.max(0, roundIndex)}/{totalRounds}
+          <div className="flex items-center gap-1.5 rounded-lg bg-slate-800/90 px-2 py-1 border border-slate-700/70">
+            <span
+              className={[
+                'rounded px-1.5 py-0.5 font-display text-[11px] sm:text-xs font-extrabold leading-none',
+                level === 2
+                  ? 'bg-purple-500/30 text-purple-200 border border-purple-400/50'
+                  : 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40',
+              ].join(' ')}
+            >
+              Lv {level}
+            </span>
+            <div className="text-center">
+              <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-400 leading-none">
+                Thẻ
+              </div>
+              <div className="font-display text-sm sm:text-base font-extrabold leading-tight text-white tabular-nums">
+                {Math.max(0, roundIndex)}/{totalRounds}
+              </div>
             </div>
           </div>
 

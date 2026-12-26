@@ -2,18 +2,23 @@ import crypto from 'node:crypto';
 import type { Server, Socket } from 'socket.io';
 import {
   AVATAR_COLORS,
-  CARD_POOL_50,
+  CARD_POOL_LV1_50,
+  CARD_POOL_LV2_60,
   COUNTDOWN_STEP_MS,
-  ITEM_IDS,
+  ITEM_IDS_LV1,
+  ITEM_IDS_LV2,
   RESOLVE_DELAY_MS,
   ROUND_TIMEOUT_MS,
-  TOTAL_MATCH_ROUNDS,
-  assertCardPool50,
-  dealMatchDeck,
+  assertCardPoolLv1_50,
+  assertCardPoolLv2_60,
+  dealMatchDeckForLevel,
   getExplanationText,
+  getTotalRoundsForLevel,
+  type AnyStaticCardDef,
   type ChatMessage,
   type EmoteEventPayload,
   type EmoteId,
+  type GameLevel,
   type ItemId,
   type MatchFinishedPayload,
   type PlayerPublicState,
@@ -25,12 +30,16 @@ import {
   type RoundRevealPayload,
   type RoundStatus,
   type RoundWrongPayload,
-  type StaticCardDef,
 } from '@rabbit-blitz/shared';
 
-const VALID_ITEMS = new Set<string>(ITEM_IDS);
+const VALID_ITEMS_LV1 = new Set<string>(ITEM_IDS_LV1);
+const VALID_ITEMS_LV2 = new Set<string>(ITEM_IDS_LV2);
 const VALID_EMOTES = new Set<string>(['happy', 'laugh', 'angry', 'sad', 'exclamation', 'question']);
 const ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function parseLevel(raw: unknown): GameLevel {
+  return raw === 2 ? 2 : 1;
+}
 
 const GC_INTERVAL_MS = 60_000;
 const FINISHED_TTL_MS = 5 * 60_000;
@@ -68,9 +77,10 @@ interface RoomTimers {
 
 interface RoomState {
   roomId: string;
+  level: GameLevel;
   phase: RoomPhase;
   players: Map<string, ServerPlayer>;
-  deck: StaticCardDef[];
+  deck: AnyStaticCardDef[];
   roundIndex: number;
   roundStatus: RoundStatus;
   countdownStep: 3 | 2 | 1 | null;
@@ -142,8 +152,9 @@ export class RoomManager {
 
   constructor(io: Server) {
     this.io = io;
-    // Validate the fixed 50-card pool once on startup
-    assertCardPool50(CARD_POOL_50);
+    // Validate both fixed card pools once on startup
+    assertCardPoolLv1_50(CARD_POOL_LV1_50);
+    assertCardPoolLv2_60(CARD_POOL_LV2_60);
     this.gcTimer = setInterval(() => this.runGc(), GC_INTERVAL_MS);
     this.gcTimer.unref?.();
   }
@@ -203,9 +214,10 @@ export class RoomManager {
 
     return {
       roomId: room.roomId,
+      level: room.level,
       phase: room.phase,
       players: this.getPublicPlayers(room),
-      totalRounds: TOTAL_MATCH_ROUNDS,
+      totalRounds: getTotalRoundsForLevel(room.level),
       roundIndex: room.roundIndex,
       roundStatus: room.roundStatus,
       countdownStep: room.countdownStep,
@@ -263,7 +275,7 @@ export class RoomManager {
 
   public createRoom(
     socket: Socket,
-    payload: { name?: unknown; color?: unknown; token?: unknown },
+    payload: { name?: unknown; color?: unknown; token?: unknown; level?: unknown },
   ): RoomAckResponse {
     this.detachSocket(socket);
     const now = Date.now();
@@ -299,6 +311,7 @@ export class RoomManager {
 
     const room: RoomState = {
       roomId,
+      level: parseLevel(payload.level),
       phase: 'lobby',
       players: new Map([[playerId, host]]),
       deck: [],
@@ -402,6 +415,20 @@ export class RoomManager {
     return { ok: true, roomId, playerId, state: this.getPublicState(room) };
   }
 
+  public updateLevel(socket: Socket, levelRaw: unknown): RoomAckResponse {
+    const ctx = this.getSocketContext(socket);
+    if (!ctx) return { ok: false, error: 'Bạn chưa ở trong phòng.' };
+    const { room, player } = ctx;
+    if (!player.isHost) return { ok: false, error: 'Chỉ chủ phòng mới được đổi Level.' };
+    if (room.phase !== 'lobby') return { ok: false, error: 'Chỉ đổi Level được ở phòng chờ.' };
+    if (levelRaw !== 1 && levelRaw !== 2) return { ok: false, error: 'Level không hợp lệ.' };
+
+    room.level = levelRaw;
+    room.lastActivityAt = Date.now();
+    this.emitRoomSync(room);
+    return { ok: true, state: this.getPublicState(room) };
+  }
+
   public updateColor(socket: Socket, color: unknown): RoomAckResponse {
     const ctx = this.getSocketContext(socket);
     if (!ctx) return { ok: false, error: 'Bạn chưa ở trong phòng.' };
@@ -451,7 +478,7 @@ export class RoomManager {
 
   private beginMatch(room: RoomState): void {
     this.clearRoomTimers(room);
-    room.deck = dealMatchDeck(CARD_POOL_50, TOTAL_MATCH_ROUNDS);
+    room.deck = dealMatchDeckForLevel(room.level);
     room.phase = 'playing';
     room.roundIndex = 0;
     room.roundStatus = 'idle';
@@ -482,6 +509,7 @@ export class RoomManager {
     room.lastResolution = null;
     room.lastActivityAt = Date.now();
 
+    const totalRounds = getTotalRoundsForLevel(room.level);
     const steps: Array<3 | 2 | 1> = [3, 2, 1];
     const runStep = (idx: number): void => {
       if (room.phase !== 'playing') return;
@@ -489,10 +517,10 @@ export class RoomManager {
       room.countdownStep = step;
       const payload: RoundCountdownPayload = {
         roundIndex,
-        totalRounds: TOTAL_MATCH_ROUNDS,
+        totalRounds,
         step,
         durationMs: COUNTDOWN_STEP_MS,
-        isFinalRound: roundIndex === TOTAL_MATCH_ROUNDS,
+        isFinalRound: roundIndex === totalRounds,
       };
       this.io.to(room.roomId).emit('round:countdown', payload);
 
@@ -526,7 +554,7 @@ export class RoomManager {
     // Strictly do NOT send answer or ruleType
     const payload: RoundRevealPayload = {
       roundIndex,
-      totalRounds: TOTAL_MATCH_ROUNDS,
+      totalRounds: getTotalRoundsForLevel(room.level),
       cardId: card.id,
       timeoutMs: ROUND_TIMEOUT_MS,
       serverNow: now,
@@ -544,7 +572,8 @@ export class RoomManager {
     const { room, player } = ctx;
 
     if (room.phase !== 'playing' || room.roundStatus !== 'open') return;
-    if (typeof itemRaw !== 'string' || !VALID_ITEMS.has(itemRaw)) return;
+    const validSet = room.level === 2 ? VALID_ITEMS_LV2 : VALID_ITEMS_LV1;
+    if (typeof itemRaw !== 'string' || !validSet.has(itemRaw)) return;
     if (room.lockedPlayerIds.has(player.id)) return;
 
     const pickedItem = itemRaw as ItemId;
@@ -657,9 +686,10 @@ export class RoomManager {
   }
 
   private scheduleNextRound(room: RoomState): void {
+    const totalRounds = getTotalRoundsForLevel(room.level);
     room.timers.nextRound = setTimeout(() => {
       if (room.phase !== 'playing') return;
-      if (room.roundIndex >= TOTAL_MATCH_ROUNDS) {
+      if (room.roundIndex >= totalRounds) {
         this.finishMatch(room, 'completed');
       } else {
         this.startRound(room, room.roundIndex + 1);

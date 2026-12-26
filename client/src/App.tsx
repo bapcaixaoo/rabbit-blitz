@@ -30,6 +30,7 @@ export default function App() {
     initListeners,
     createRoom,
     joinRoom,
+    updateLevel,
     updateColor,
     toggleReady,
     startMatch,
@@ -73,8 +74,9 @@ export default function App() {
     }
   };
 
-  // Global keyboard shortcuts: 1..5 pick item (no repeat), F fullscreen, Esc close modal
+  // Global keyboard shortcuts: 1..5 (Lv1) or 1..6 (Lv2) pick item (no repeat), F fullscreen, Esc close modal
   useEffect(() => {
+    const maxKey = room?.level === 2 ? 6 : 5;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setShowRules(false);
@@ -94,7 +96,7 @@ export default function App() {
 
       if (e.repeat) return;
       const keyNum = Number(e.key);
-      if (keyNum >= 1 && keyNum <= 5) {
+      if (keyNum >= 1 && keyNum <= maxKey) {
         const item = ITEM_BY_KEY[keyNum];
         if (item) {
           pickItem(item.id);
@@ -104,7 +106,7 @@ export default function App() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [pickItem, setShowChat, setShowRules]);
+  }, [pickItem, room?.level, setShowChat, setShowRules]);
 
   const inMatch = room && (room.phase === 'playing' || room.phase === 'finished');
   const myLocked = Boolean(room && playerId && room.lockedPlayerIds.includes(playerId));
@@ -114,7 +116,7 @@ export default function App() {
   return (
     <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden">
       {/* Pure Kenney 2D Particle Layer */}
-      <KenneyParticleCanvas burstEvent={burstEvent} lowPowerMode={lowPowerMode} />
+      <KenneyParticleCanvas burstEvent={burstEvent} lowPowerMode={lowPowerMode} level={room?.level ?? 1} />
 
       {/* Floating Emotes */}
       {emotes.length > 0 && (
@@ -144,6 +146,7 @@ export default function App() {
           error={error}
           onCreateRoom={createRoom}
           onJoinRoom={joinRoom}
+          onUpdateLevel={updateLevel}
           onUpdateColor={updateColor}
           onToggleReady={toggleReady}
           onStartMatch={startMatch}
@@ -156,6 +159,7 @@ export default function App() {
           <TopHud
             players={room.players}
             myId={playerId}
+            level={room.level}
             roundIndex={room.roundIndex}
             totalRounds={room.totalRounds}
             muted={muted}
@@ -179,6 +183,7 @@ export default function App() {
           />
 
           <PedestalStage3D
+            level={room.level}
             disabled={room.phase !== 'playing' || room.roundStatus !== 'open'}
             locked={myLocked}
             lowPowerMode={lowPowerMode}

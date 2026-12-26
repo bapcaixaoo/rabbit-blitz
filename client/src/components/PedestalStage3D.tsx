@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { ITEMS, type ItemId } from '@rabbit-blitz/shared';
+import { getItemsForLevel, type GameLevel, type ItemId } from '@rabbit-blitz/shared';
 import type { PedestalPulse } from '../store/gameStore';
 
 interface PedestalStage3DProps {
+  level: GameLevel;
   disabled: boolean;
   locked: boolean;
   lowPowerMode: boolean;
@@ -37,6 +38,7 @@ const TARGET_HEIGHT: Record<ItemId, number> = {
   tent: 0.96,
   canoe: 0.52,
   ring: 0.92,
+  cactus: 1.08,
 };
 
 const TARGET_MAX_SPAN: Record<ItemId, number> = {
@@ -45,6 +47,7 @@ const TARGET_MAX_SPAN: Record<ItemId, number> = {
   tent: 1.25,
   canoe: 1.52,
   ring: 1.1,
+  cactus: 1.05,
 };
 
 const INITIAL_YAW: Record<ItemId, number> = {
@@ -53,6 +56,7 @@ const INITIAL_YAW: Record<ItemId, number> = {
   tent: 0.35,
   canoe: Math.PI * 0.42,
   ring: 0.2,
+  cactus: 0.25,
 };
 
 function makePaintedWoodMaterial(hex: string): THREE.MeshStandardMaterial {
@@ -67,6 +71,7 @@ function makePaintedWoodMaterial(hex: string): THREE.MeshStandardMaterial {
 }
 
 export function PedestalStage3D({
+  level,
   disabled,
   locked,
   lowPowerMode,
@@ -74,6 +79,8 @@ export function PedestalStage3D({
   lastPulse,
   onPick,
 }: PedestalStage3DProps) {
+  const items = getItemsForLevel(level);
+  const count = items.length;
   const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const slotsRef = useRef<PedestalSlot[]>([]);
@@ -92,6 +99,10 @@ export function PedestalStage3D({
     const container = stageRef.current;
     if (!canvas || !container) return;
 
+    setModelsReady(0);
+    const levelItems = getItemsForLevel(level);
+    const colCount = levelItems.length;
+
     const renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
@@ -106,9 +117,11 @@ export function PedestalStage3D({
 
     const scene = new THREE.Scene();
 
-    // Exact orthographic mapping: 5 columns centered at x = -4, -2, 0, +2, +4
-    const frustumWidth = 10;
-    const camera = new THREE.OrthographicCamera(-5, 5, 1.6, -1.6, 0.1, 30);
+    // Exact orthographic mapping:
+    // - 5 columns (Lv1): x = -4, -2, 0, +2, +4 (frustumWidth = 10)
+    // - 6 columns (Lv2): x = -5, -3, -1, +1, +3, +5 (frustumWidth = 12)
+    const frustumWidth = colCount * 2;
+    const camera = new THREE.OrthographicCamera(-colCount, colCount, 1.6, -1.6, 0.1, 30);
     camera.position.set(0, 1.55, 8.5);
     camera.lookAt(0, -0.05, 0);
 
@@ -151,9 +164,9 @@ export function PedestalStage3D({
     const loader = new GLTFLoader();
     let disposed = false;
 
-    ITEMS.forEach((item, index) => {
+    levelItems.forEach((item, index) => {
       const root = new THREE.Group();
-      root.position.set(-4 + index * 2, -0.58, 0);
+      root.position.set(-(colCount - 1) + index * 2, -0.58, 0);
       scene.add(root);
 
       const pedestalBase = new THREE.Mesh(baseGeo, baseMat);
@@ -261,8 +274,8 @@ export function PedestalStage3D({
       const h = Math.max(80, Math.floor(rect.height));
       renderer.setSize(w, h, false);
       const halfH = (frustumWidth * h) / w / 2;
-      camera.left = -5;
-      camera.right = 5;
+      camera.left = -colCount;
+      camera.right = colCount;
       camera.top = halfH;
       camera.bottom = -halfH;
       camera.updateProjectionMatrix();
@@ -406,7 +419,7 @@ export function PedestalStage3D({
       slots.forEach((s) => s.ringMat.dispose());
       renderer.dispose();
     };
-  }, []);
+  }, [level]);
 
   // Wake RAF when toggling low power mode or answer highlight
   useEffect(() => {
@@ -458,20 +471,21 @@ export function PedestalStage3D({
 
   return (
     <div className="relative w-full shrink-0 safe-bottom bg-slate-950/75 border-t border-slate-700/60">
-      {/* Subtle 5-column divider backing */}
+      {/* Subtle 5/6-column divider backing */}
       <div className="relative mx-auto w-full max-w-5xl px-2 pt-1 pb-2">
         <div ref={stageRef} className="relative h-[126px] sm:h-[144px] md:h-[154px] w-full">
-          {/* Single WebGL Canvas for all 5 3D pedestals */}
+          {/* Single WebGL Canvas for all 5 (Lv1) or 6 (Lv2) 3D pedestals */}
           <canvas
             ref={canvasRef}
             className="pointer-events-none block h-full w-full"
             aria-hidden="true"
             data-ready={modelsReady}
+            data-count={count}
           />
 
-          {/* 5 transparent click/tap hit columns perfectly aligned with x = -4,-2,0,2,4 */}
-          <div className="absolute inset-0 grid grid-cols-5">
-            {ITEMS.map((item, idx) => {
+          {/* Transparent click/tap hit columns perfectly aligned with orthographic pedestals */}
+          <div className={`absolute inset-0 grid ${count === 6 ? 'grid-cols-6' : 'grid-cols-5'}`}>
+            {items.map((item, idx) => {
               const isAnswer = highlightedAnswer === item.id;
               return (
                 <button
@@ -493,9 +507,9 @@ export function PedestalStage3D({
           </div>
         </div>
 
-        {/* 5 bold number buttons (1..5) directly below each pedestal */}
-        <div className="grid grid-cols-5 gap-1.5 sm:gap-2.5 mt-0.5">
-          {ITEMS.map((item, idx) => {
+        {/* Bold number buttons (1..5 or 1..6) directly below each pedestal */}
+        <div className={`grid ${count === 6 ? 'grid-cols-6' : 'grid-cols-5'} gap-1 sm:gap-2 mt-0.5`}>
+          {items.map((item, idx) => {
             const isAnswer = highlightedAnswer === item.id;
             const isHovered = hoveredId === item.id;
             const isWhite = item.color === 'white';
@@ -508,7 +522,7 @@ export function PedestalStage3D({
                 onMouseLeave={handleLeave}
                 onClick={() => handleSelect(idx, item.id)}
                 className={[
-                  'group flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl border px-1.5 py-1.5 sm:py-2 transition-all',
+                  'group flex items-center justify-center gap-1 sm:gap-1.5 rounded-xl border px-1 py-1.5 sm:py-2 transition-all',
                   disabled || locked ? 'cursor-default opacity-70' : 'cursor-pointer active:scale-95',
                   isAnswer
                     ? 'border-amber-300 bg-amber-400/25 shadow-[0_0_16px_rgba(250,204,21,0.35)]'
@@ -527,11 +541,11 @@ export function PedestalStage3D({
                 >
                   {item.key}
                 </span>
-                <span className="hidden sm:inline truncate text-xs md:text-sm font-bold text-slate-100">
+                <span className="hidden sm:inline truncate text-[11px] md:text-xs font-bold text-slate-100">
                   {item.shortName}
                 </span>
                 <span
-                  className="sm:hidden h-2.5 w-2.5 rounded-full shrink-0"
+                  className="sm:hidden h-2 w-2 rounded-full shrink-0"
                   style={{
                     backgroundColor: item.hex,
                     border: isWhite ? '1px solid #94A3B8' : 'none',

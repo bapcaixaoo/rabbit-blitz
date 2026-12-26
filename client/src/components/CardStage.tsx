@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ITEM_BY_ID, ROUND_TIMEOUT_MS, type RoomPublicState } from '@rabbit-blitz/shared';
+import { ITEM_BY_ID, ROUND_TIMEOUT_MS, getCardImageUrl, type RoomPublicState } from '@rabbit-blitz/shared';
 
 interface CardStageProps {
   room: RoomPublicState;
@@ -14,9 +14,7 @@ export function CardStage({ room, myId, roundDeadline, cardShakeNonce }: CardSta
 
   const isFlipped = (room.roundStatus === 'open' || room.roundStatus === 'resolving') && room.activeCardId !== null;
   const activeCardUrl =
-    room.activeCardId !== null
-      ? `/assets/cards/card_${String(room.activeCardId).padStart(2, '0')}.svg`
-      : null;
+    room.activeCardId !== null ? getCardImageUrl(room.level, room.activeCardId) : null;
 
   const myLocked = myId ? room.lockedPlayerIds.includes(myId) : false;
   const resolution = room.lastResolution;
@@ -181,8 +179,10 @@ export function CardStage({ room, myId, roundDeadline, cardShakeNonce }: CardSta
         ) : room.roundStatus === 'open' ? (
           <div className="text-xs sm:text-sm font-bold text-slate-300">
             Bấm phím <kbd className="rounded bg-slate-800 px-1.5 py-0.5 text-amber-300 border border-slate-600">1</kbd>–
-            <kbd className="rounded bg-slate-800 px-1.5 py-0.5 text-amber-300 border border-slate-600">5</kbd> hoặc chạm
-            bệ 3D!
+            <kbd className="rounded bg-slate-800 px-1.5 py-0.5 text-amber-300 border border-slate-600">
+              {room.level === 2 ? 6 : 5}
+            </kbd>{' '}
+            hoặc chạm bệ 3D!
           </div>
         ) : room.roundStatus === 'countdown' ? (
           <div className="text-xs sm:text-sm font-bold text-amber-300">

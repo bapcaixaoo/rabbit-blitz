@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
-import { ITEMS, type ItemId } from '@rabbit-blitz/shared';
+import { getItemsForLevel, type GameLevel, type ItemId } from '@rabbit-blitz/shared';
 import type { BurstEvent } from '../store/gameStore';
 
 interface KenneyParticleCanvasProps {
   burstEvent: BurstEvent | null;
   lowPowerMode: boolean;
+  level: GameLevel;
 }
 
 type TexKey = 'star' | 'spark' | 'circle' | 'flare' | 'smoke';
@@ -36,10 +37,12 @@ interface Particle {
 
 const POOL_SIZE = 96;
 
-export function KenneyParticleCanvas({ burstEvent, lowPowerMode }: KenneyParticleCanvasProps) {
+export function KenneyParticleCanvas({ burstEvent, lowPowerMode, level }: KenneyParticleCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const spawnRef = useRef<((ev: BurstEvent) => void) | null>(null);
   const lastIdRef = useRef<number>(0);
+  const levelRef = useRef<GameLevel>(level);
+  levelRef.current = level;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -98,10 +101,12 @@ export function KenneyParticleCanvas({ burstEvent, lowPowerMode }: KenneyParticl
     };
 
     const getColumnX = (item: ItemId): number => {
-      const idx = Math.max(0, ITEMS.findIndex((i) => i.id === item));
+      const items = getItemsForLevel(levelRef.current);
+      const colCount = items.length;
+      const idx = Math.max(0, items.findIndex((i) => i.id === item));
       const stageWidth = Math.min(width, 1024);
       const startX = (width - stageWidth) / 2;
-      return startX + stageWidth * ((idx + 0.5) / 5);
+      return startX + stageWidth * ((idx + 0.5) / colCount);
     };
 
     const spawnBurst = (ev: BurstEvent) => {

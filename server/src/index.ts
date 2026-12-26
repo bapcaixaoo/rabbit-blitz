@@ -51,11 +51,19 @@ app.get('*', (req, res, next) => {
 io.on('connection', (socket) => {
   socket.on(
     'room:create',
-    (payload: { name?: unknown; color?: unknown; token?: unknown }, ack?: (res: RoomAckResponse) => void) => {
+    (
+      payload: { name?: unknown; color?: unknown; token?: unknown; level?: unknown },
+      ack?: (res: RoomAckResponse) => void,
+    ) => {
       const res = roomManager.createRoom(socket, payload ?? {});
       if (typeof ack === 'function') ack(res);
     },
   );
+
+  socket.on('room:level', (level: unknown, ack?: (res: RoomAckResponse) => void) => {
+    const res = roomManager.updateLevel(socket, level);
+    if (typeof ack === 'function') ack(res);
+  });
 
   socket.on(
     'room:join',
@@ -113,5 +121,5 @@ io.on('connection', (socket) => {
 });
 
 httpServer.listen(PORT, () => {
-  console.log(`Ghost Blitz 1v1 PvP server listening on port ${PORT}`);
+  console.log(`Rabbit Blitz 1v1 PvP server listening on port ${PORT}`);
 });

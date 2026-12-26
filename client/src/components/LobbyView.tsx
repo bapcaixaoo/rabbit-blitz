@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { Check, Copy, Crown, Play, Users, BookOpen } from 'lucide-react';
-import { AVATAR_COLORS, ITEMS, type RoomPublicState } from '@rabbit-blitz/shared';
+import {
+  AVATAR_COLORS,
+  LEVEL_CONFIG,
+  getItemsForLevel,
+  type GameLevel,
+  type RoomPublicState,
+} from '@rabbit-blitz/shared';
 import { loadSavedColor, loadSavedName } from '../lib/socket';
 
 interface LobbyViewProps {
@@ -10,8 +16,9 @@ interface LobbyViewProps {
   urlRoomId: string | null;
   loading: boolean;
   error: string | null;
-  onCreateRoom: (name: string, color: string) => void;
+  onCreateRoom: (name: string, color: string, level: GameLevel) => void;
   onJoinRoom: (roomId: string, name: string, color: string) => void;
+  onUpdateLevel: (level: GameLevel) => void;
   onUpdateColor: (color: string) => void;
   onToggleReady: () => void;
   onStartMatch: () => void;
@@ -29,6 +36,7 @@ export function LobbyView({
   error,
   onCreateRoom,
   onJoinRoom,
+  onUpdateLevel,
   onUpdateColor,
   onToggleReady,
   onStartMatch,
@@ -38,6 +46,7 @@ export function LobbyView({
 }: LobbyViewProps) {
   const [name, setName] = useState(() => loadSavedName());
   const [color, setColor] = useState(() => loadSavedColor());
+  const [selectedLevel, setSelectedLevel] = useState<GameLevel>(1);
   const [joinCode, setJoinCode] = useState(urlRoomId ?? '');
   const [copied, setCopied] = useState(false);
 
@@ -83,6 +92,52 @@ export function LobbyView({
               {error}
             </div>
           )}
+
+          {/* Room Level badge + host quick switcher */}
+          <div className="mb-4 rounded-2xl border border-slate-700/80 bg-slate-950/80 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span
+                  className={[
+                    'rounded-lg px-2 py-0.5 font-display text-xs font-extrabold uppercase tracking-wide',
+                    room.level === 2
+                      ? 'bg-purple-500/25 text-purple-200 border border-purple-400/50'
+                      : 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40',
+                  ].join(' ')}
+                >
+                  {LEVEL_CONFIG[room.level].label} — {LEVEL_CONFIG[room.level].title}
+                </span>
+                <span className="text-xs font-semibold text-slate-300">
+                  {LEVEL_CONFIG[room.level].description}
+                </span>
+              </div>
+
+              {me?.isHost && (
+                <div className="flex items-center gap-1">
+                  {([1, 2] as const).map((lv) => {
+                    const active = room.level === lv;
+                    return (
+                      <button
+                        key={lv}
+                        type="button"
+                        onClick={() => onUpdateLevel(lv)}
+                        className={[
+                          'rounded-lg px-2.5 py-1 text-xs font-extrabold transition-colors',
+                          active
+                            ? lv === 2
+                              ? 'bg-purple-500 text-white'
+                              : 'bg-emerald-500 text-slate-950'
+                            : 'bg-slate-800 text-slate-300 hover:bg-slate-700',
+                        ].join(' ')}
+                      >
+                        Lv {lv}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
 
           {/* 2 Player slots */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
@@ -220,13 +275,13 @@ export function LobbyView({
       <div className="w-full max-w-md rounded-3xl border border-slate-700/80 bg-slate-900/95 p-5 sm:p-7 shadow-2xl">
         <div className="text-center mb-5">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/15 px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-300 mb-2">
-            Luật Chuẩn 1v1 PvP · 40 Thẻ
+            Luật Chuẩn 1v1 PvP · Level 1 & Level 2
           </div>
           <h1 className="font-display text-4xl sm:text-5xl font-extrabold leading-none text-white">
-            GHOST <span className="text-amber-300">BLITZ</span>
+            RABBIT <span className="text-amber-300">BLITZ</span>
           </h1>
           <div className="mt-2.5 flex items-center justify-center gap-1.5">
-            {ITEMS.map((item) => (
+            {getItemsForLevel(selectedLevel).map((item) => (
               <span
                 key={item.id}
                 title={item.name}
@@ -287,13 +342,66 @@ export function LobbyView({
             </div>
           </div>
 
+          <div>
+            <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-400">
+              Chọn chế độ (Level)
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {([1, 2] as const).map((lv) => {
+                const cfg = LEVEL_CONFIG[lv];
+                const active = selectedLevel === lv;
+                return (
+                  <button
+                    key={lv}
+                    type="button"
+                    onClick={() => setSelectedLevel(lv)}
+                    className={[
+                      'rounded-2xl border p-2.5 text-left transition-all',
+                      active
+                        ? lv === 2
+                          ? 'border-purple-400 bg-purple-500/20 shadow-[0_0_16px_rgba(168,85,247,0.22)]'
+                          : 'border-emerald-400 bg-emerald-500/15 shadow-[0_0_16px_rgba(52,211,153,0.18)]'
+                        : 'border-slate-700 bg-slate-950/70 hover:border-slate-500',
+                    ].join(' ')}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span
+                        className={[
+                          'font-display text-sm font-extrabold leading-tight',
+                          active ? (lv === 2 ? 'text-purple-200' : 'text-emerald-200') : 'text-white',
+                        ].join(' ')}
+                      >
+                        {cfg.label}
+                      </span>
+                      <span
+                        className={[
+                          'rounded-md px-1.5 py-0.5 text-[10px] font-bold',
+                          active
+                            ? lv === 2
+                              ? 'bg-purple-500 text-white'
+                              : 'bg-emerald-500 text-slate-950'
+                            : 'bg-slate-800 text-slate-400',
+                        ].join(' ')}
+                      >
+                        {cfg.title}
+                      </span>
+                    </div>
+                    <div className="mt-1 text-[11px] font-semibold text-slate-300 leading-snug">
+                      {cfg.description}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <button
             type="button"
             disabled={!connected || loading}
-            onClick={() => onCreateRoom(name.trim() || 'Người chơi', color)}
+            onClick={() => onCreateRoom(name.trim() || 'Người chơi', color, selectedLevel)}
             className="w-full rounded-2xl bg-amber-400 px-4 py-3 font-display text-xl font-extrabold text-slate-950 shadow-lg transition-all hover:bg-amber-300 active:scale-[0.98] disabled:opacity-60"
           >
-            {loading ? 'Đang kết nối…' : 'Tạo phòng 1v1 mới'}
+            {loading ? 'Đang kết nối…' : `Tạo phòng Level ${selectedLevel}`}
           </button>
 
           <div className="flex items-center gap-2 text-xs text-slate-500">
@@ -327,7 +435,7 @@ export function LobbyView({
             className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-800/70 py-2 text-xs font-bold text-slate-300 hover:bg-slate-800"
           >
             <BookOpen className="h-3.5 w-3.5" />
-            Xem luật chơi 5 món 5 màu
+            Xem luật chơi (Level 1 & Level 2)
           </button>
         </div>
 

@@ -1,10 +1,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CARD_POOL_50, assertCardPool50 } from '../shared/dist/index.js';
+import {
+  CARD_POOL_LV1_50,
+  CARD_POOL_LV2_60,
+  assertCardPoolLv1_50,
+  assertCardPoolLv2_60,
+} from '../shared/dist/index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = path.resolve(__dirname, '../client/public/assets/cards');
+const OUT_DIR_LV2 = path.resolve(__dirname, '../client/public/assets/cards-lv2');
 
 const PALETTES = {
   white: {
@@ -51,6 +57,15 @@ const PALETTES = {
     deep: '#92400E',
     detail: '#B45309',
     dot: '#FDE68A',
+  },
+  purple: {
+    base: '#9333EA',
+    hi: '#C084FC',
+    mid: '#A855F7',
+    shade: '#7E22CE',
+    deep: '#581C87',
+    detail: '#6B21A8',
+    dot: '#D8B4FE',
   },
 };
 
@@ -226,6 +241,31 @@ function drawRing(p) {
   `;
 }
 
+function drawCactus(p) {
+  return `
+    <!-- shadow -->
+    <ellipse cx="0" cy="68" rx="44" ry="12" fill="${OUTLINE}" opacity="0.24"/>
+    <!-- left lower arm -->
+    <path d="M-16 14 L-40 14 Q-54 14 -54 -2 L-54 -24 Q-54 -36 -43 -36 Q-32 -36 -32 -24 L-32 -6 L-16 -6 Z" fill="${p.base}" stroke="${OUTLINE}" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M-47 -25 L-47 -2" fill="none" stroke="${p.hi}" stroke-width="5" stroke-linecap="round" opacity="0.52"/>
+    <path d="M-36 10 L-18 10" fill="none" stroke="${p.shade}" stroke-width="5" stroke-linecap="round" opacity="0.55"/>
+    <!-- right higher arm -->
+    <path d="M16 -4 L40 -4 Q54 -4 54 -20 L54 -44 Q54 -56 43 -56 Q32 -56 32 -44 L32 -24 L16 -24 Z" fill="${p.base}" stroke="${OUTLINE}" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M39 -45 L39 -22" fill="none" stroke="${p.hi}" stroke-width="4.5" stroke-linecap="round" opacity="0.45"/>
+    <path d="M49 -40 Q49 -12 36 -8 L18 -8" fill="none" stroke="${p.shade}" stroke-width="5" stroke-linecap="round" opacity="0.55"/>
+    <!-- main thick upright trunk -->
+    <rect x="-18" y="-68" width="36" height="134" rx="18" fill="${p.base}" stroke="${OUTLINE}" stroke-width="5.5" stroke-linejoin="round"/>
+    <!-- trunk shading & specular highlight -->
+    <path d="M4 -63 Q15 -56 15 -42 L15 50 Q15 62 4 62 L2 62 L2 -63 Z" fill="${p.shade}" opacity="0.52"/>
+    <rect x="-11" y="-56" width="8" height="106" rx="4" fill="${p.hi}" opacity="0.52"/>
+    <!-- subtle vertical ribs -->
+    <line x1="-5" y1="-54" x2="-5" y2="54" stroke="${p.deep}" stroke-width="2.4" stroke-linecap="round" opacity="0.42"/>
+    <line x1="6" y1="-54" x2="6" y2="54" stroke="${p.deep}" stroke-width="2.4" stroke-linecap="round" opacity="0.42"/>
+    <!-- crisp small spine ticks -->
+    <path d="M-21 -38 L-26 -42 M-21 36 L-26 32 M21 -36 L26 -40 M21 26 L26 22 M-57 -18 L-61 -21 M57 -34 L61 -38" stroke="${OUTLINE}" stroke-width="2.8" stroke-linecap="round" opacity="0.72"/>
+  `;
+}
+
 function drawItem(item, color) {
   const p = PALETTES[color];
   switch (item) {
@@ -239,6 +279,8 @@ function drawItem(item, color) {
       return drawCanoe(p);
     case 'ring':
       return drawRing(p);
+    case 'cactus':
+      return drawCactus(p);
     default:
       throw new Error(`Unknown item: ${item}`);
   }
@@ -282,6 +324,51 @@ function clampX(item, x, scale) {
   return Math.max(106, Math.min(254, x));
 }
 
+// 5 layout variants for Level 2 (3 objects per card, 80-85% fill, zero key-feature occlusion)
+const LAYOUTS_LV2 = [
+  // 0: Tam giác xuôi (1 top center + 2 bottom left/right)
+  [
+    { x: 180, y: 112, scale: 0.96, rot: -3 },
+    { x: 96, y: 352, scale: 0.92, rot: -5 },
+    { x: 264, y: 352, scale: 0.92, rot: 5 },
+  ],
+  // 1: Tam giác ngược (2 top left/right + 1 bottom center hero)
+  [
+    { x: 96, y: 126, scale: 0.9, rot: -6 },
+    { x: 264, y: 126, scale: 0.9, rot: 6 },
+    { x: 180, y: 352, scale: 1.02, rot: 3 },
+  ],
+  // 2: Bậc thang chéo (Top-Left -> Mid-Right -> Bottom-Left)
+  [
+    { x: 110, y: 104, scale: 0.92, rot: -7 },
+    { x: 252, y: 242, scale: 0.95, rot: 6 },
+    { x: 110, y: 376, scale: 0.95, rot: -5 },
+  ],
+  // 3: Bậc thang chéo ngược (Top-Right -> Mid-Left -> Bottom-Right)
+  [
+    { x: 250, y: 104, scale: 0.92, rot: 7 },
+    { x: 108, y: 242, scale: 0.95, rot: -6 },
+    { x: 250, y: 376, scale: 0.95, rot: 5 },
+  ],
+  // 4: Vòng cung cận cảnh (1 center back + 2 foreground sides ±8 deg)
+  [
+    { x: 180, y: 158, scale: 0.88, rot: 0 },
+    { x: 92, y: 334, scale: 0.98, rot: -8 },
+    { x: 268, y: 334, scale: 0.98, rot: 8 },
+  ],
+];
+
+function scaleForItemLv2(item, baseScale) {
+  return item === 'canoe' ? baseScale * 0.86 : baseScale;
+}
+
+function clampXLv2(item, x, effScale) {
+  const halfSpan = item === 'canoe' ? 86 * effScale : item === 'tent' ? 72 * effScale : 68 * effScale;
+  const minX = 14 + halfSpan;
+  const maxX = 346 - halfSpan;
+  return Math.max(minX, Math.min(maxX, x));
+}
+
 function buildCardSvg(card) {
   const layout = LAYOUTS[card.layoutVariant];
   const pA = layout[0];
@@ -301,21 +388,61 @@ function buildCardSvg(card) {
 `;
 }
 
+function buildCardSvgLv2(card) {
+  const layout = LAYOUTS_LV2[card.layoutVariant];
+  const entries = [
+    { data: card.a, pos: layout[0] },
+    { data: card.b, pos: layout[1] },
+    { data: card.c, pos: layout[2] },
+  ];
+
+  const groups = entries
+    .map(({ data, pos }) => {
+      const effScale = scaleForItemLv2(data.item, pos.scale);
+      const cx = clampXLv2(data.item, pos.x, effScale);
+      return `  <g transform="translate(${cx.toFixed(1)} ${pos.y}) rotate(${pos.rot}) scale(${effScale.toFixed(3)})">
+    ${drawItem(data.item, data.color)}
+  </g>`;
+    })
+    .join('\n');
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480" width="360" height="480" shape-rendering="geometricPrecision">
+  ${renderBackdrop(card.backdropVariant, `lv2_${card.id}`)}
+${groups}
+</svg>
+`;
+}
+
 function main() {
-  const stats = assertCardPool50(CARD_POOL_50);
+  const statsLv1 = assertCardPoolLv1_50(CARD_POOL_LV1_50);
   fs.mkdirSync(OUT_DIR, { recursive: true });
 
-  let totalBytes = 0;
-  for (const card of CARD_POOL_50) {
+  let lv1Bytes = 0;
+  for (const card of CARD_POOL_LV1_50) {
     const fileName = `card_${String(card.id).padStart(2, '0')}.svg`;
     const filePath = path.join(OUT_DIR, fileName);
     const svg = buildCardSvg(card);
     fs.writeFileSync(filePath, svg, 'utf8');
-    totalBytes += Buffer.byteLength(svg, 'utf8');
+    lv1Bytes += Buffer.byteLength(svg, 'utf8');
+  }
+
+  const statsLv2 = assertCardPoolLv2_60(CARD_POOL_LV2_60);
+  fs.mkdirSync(OUT_DIR_LV2, { recursive: true });
+
+  let lv2Bytes = 0;
+  for (const card of CARD_POOL_LV2_60) {
+    const fileName = `card_${String(card.id).padStart(2, '0')}.svg`;
+    const filePath = path.join(OUT_DIR_LV2, fileName);
+    const svg = buildCardSvgLv2(card);
+    fs.writeFileSync(filePath, svg, 'utf8');
+    lv2Bytes += Buffer.byteLength(svg, 'utf8');
   }
 
   console.log(
-    `Generated ${stats.total} static full-bleed SVG cards (${stats.matchCount} match, ${stats.excludeCount} exclude) -> ${(totalBytes / 1024).toFixed(1)} KB total`,
+    `Level 1: Generated ${statsLv1.total} static SVG cards (${statsLv1.matchCount} match, ${statsLv1.excludeCount} exclude) -> ${(lv1Bytes / 1024).toFixed(1)} KB total`,
+  );
+  console.log(
+    `Level 2: Generated ${statsLv2.total} static SVG cards (${statsLv2.matchCount} match, ${statsLv2.excludeCount} exclude) -> ${(lv2Bytes / 1024).toFixed(1)} KB total`,
   );
 }
 

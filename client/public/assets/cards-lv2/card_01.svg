@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480" width="360" height="480" shape-rendering="geometricPrecision">
+  
+    <defs>
+      <linearGradient id="bg_lv2_1" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#CBD5E1"/>
+        <stop offset="52%" stop-color="#94A3B8"/>
+        <stop offset="100%" stop-color="#64748B"/>
+      </linearGradient>
+      <radialGradient id="gl_lv2_1" cx="180" cy="165" r="225" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#CBD5E1" stop-opacity="0.72"/>
+        <stop offset="65%" stop-color="#94A3B8" stop-opacity="0.12"/>
+        <stop offset="100%" stop-color="#475569" stop-opacity="0.28"/>
+      </radialGradient>
+    </defs>
+    <rect width="360" height="480" fill="url(#bg_lv2_1)"/>
+    <rect width="360" height="480" fill="url(#gl_lv2_1)"/>
+  <path d="M0 325 Q95 270 190 315 T360 295 L360 480 L0 480 Z" fill="#7D8FA3" opacity="0.58"/><path d="M0 385 Q120 345 240 380 T360 365 L360 480 L0 480 Z" fill="#5B6B7F" opacity="0.62"/><circle cx="72" cy="86" r="46" fill="#B8C4D4" opacity="0.32"/><circle cx="295" cy="112" r="34" fill="#B8C4D4" opacity="0.24"/>
+  <g transform="translate(180.0 112) rotate(-3) scale(0.960)">
+    
+    <!-- shadow -->
+    <ellipse cx="0" cy="70" rx="44" ry="13" fill="#1E293B" opacity="0.24"/>
+    <!-- ears back -->
+    <rect x="-27" y="-82" width="19" height="46" rx="9" fill="#CBD5E1" stroke="#1E293B" stroke-width="5.2" stroke-linejoin="round"/>
+    <rect x="8" y="-82" width="19" height="46" rx="9" fill="#FFFFFF" stroke="#1E293B" stroke-width="5.2" stroke-linejoin="round"/>
+    <!-- inner ears (same hue family) -->
+    <rect x="-21" y="-73" width="7" height="25" rx="3.5" fill="#94A3B8" opacity="0.55"/>
+    <rect x="14" y="-73" width="7" height="25" rx="3.5" fill="#CBD5E1" opacity="0.7"/>
+    <!-- body cube -->
+    <rect x="-34" y="8" width="68" height="58" rx="16" fill="#FFFFFF" stroke="#1E293B" stroke-width="5.5" stroke-linejoin="round"/>
+    <path d="M-28 24 Q0 18 28 24 L28 52 Q28 63 16 63 L-16 63 Q-28 63 -28 52 Z" fill="#CBD5E1" opacity="0.45"/>
+    <!-- feet -->
+    <rect x="-28" y="56" width="22" height="15" rx="7" fill="#E2E8F0" stroke="#1E293B" stroke-width="4.5"/>
+    <rect x="6" y="56" width="22" height="15" rx="7" fill="#E2E8F0" stroke="#1E293B" stroke-width="4.5"/>
+    <!-- head cube -->
+    <rect x="-40" y="-44" width="80" height="62" rx="18" fill="#FFFFFF" stroke="#1E293B" stroke-width="5.5" stroke-linejoin="round"/>
+    <!-- head highlight -->
+    <rect x="-31" y="-37" width="44" height="14" rx="7" fill="#FFFFFF" opacity="0.55"/>
+    <!-- eyes -->
+    <circle cx="-15" cy="-13" r="5.6" fill="#1E293B"/>
+    <circle cx="15" cy="-13" r="5.6" fill="#1E293B"/>
+    <!-- nose -->
+    <ellipse cx="0" cy="-3" rx="6.5" ry="4.5" fill="#1E293B" opacity="0.88"/>
+    <path d="M-6 4 Q0 10 6 4" fill="none" stroke="#1E293B" stroke-width="3.6" stroke-linecap="round"/>
+    <!-- paws -->
+    <rect x="-42" y="24" width="16" height="26" rx="8" fill="#CBD5E1" stroke="#1E293B" stroke-width="4.5"/>
+    <rect x="26" y="24" width="16" height="26" rx="8" fill="#FFFFFF" stroke="#1E293B" stroke-width="4.5"/>
+  
+  </g>
+  <g transform="translate(96.0 352) rotate(-5) scale(0.920)">
+    
+    <!-- shadow -->
+    <ellipse cx="0" cy="64" rx="52" ry="13" fill="#1E293B" opacity="0.24"/>
+    <!-- stem -->
+    <path d="M-24 6 L24 6 L30 55 Q30 66 0 66 Q-30 66 -30 55 Z" fill="#3B82F6" stroke="#1E293B" stroke-width="5.5" stroke-linejoin="round"/>
+    <path d="M-12 10 L10 10 L12 60 Q0 62 -14 60 Z" fill="#60A5FA" opacity="0.32"/>
+    <path d="M12 10 L21 10 L26 54 Q26 60 18 62 Z" fill="#1D4ED8" opacity="0.5"/>
+    <!-- cap -->
+    <path d="M-68 12 Q-68 -64 0 -64 Q68 -64 68 12 Q68 24 0 24 Q-68 24 -68 12 Z" fill="#2563EB" stroke="#1E293B" stroke-width="5.8" stroke-linejoin="round"/>
+    <!-- underside rim -->
+    <path d="M-60 13 Q0 28 60 13 Q0 6 -60 13 Z" fill="#1E3A8A" opacity="0.72"/>
+    <!-- cap shade right -->
+    <path d="M14 -60 Q64 -48 64 10 Q42 18 22 18 Q44 -14 14 -60 Z" fill="#1D4ED8" opacity="0.5"/>
+    <!-- cap highlight left -->
+    <path d="M-50 -2 Q-46 -40 -10 -48" fill="none" stroke="#60A5FA" stroke-width="10" stroke-linecap="round" opacity="0.5"/>
+    <!-- same-hue spots -->
+    <ellipse cx="-26" cy="-24" rx="14" ry="10" transform="rotate(-18 -26 -24)" fill="#93C5FD" opacity="0.72"/>
+    <ellipse cx="22" cy="-30" rx="11" ry="8" transform="rotate(20 22 -30)" fill="#93C5FD" opacity="0.65"/>
+    <ellipse cx="4" cy="-4" rx="10" ry="7" fill="#93C5FD" opacity="0.58"/>
+  
+  </g>
+  <g transform="translate(264.0 352) rotate(5) scale(0.920)">
+    
+    <!-- shadow -->
+    <ellipse cx="0" cy="60" rx="70" ry="14" fill="#1E293B" opacity="0.25"/>
+    <!-- rear side depth -->
+    <path d="M0 -64 L66 48 L36 62 L0 54 Z" fill="#D97706" stroke="#1E293B" stroke-width="5.5" stroke-linejoin="round"/>
+    <!-- front face -->
+    <path d="M0 -64 L-66 48 L0 62 L44 50 Z" fill="#F59E0B" stroke="#1E293B" stroke-width="5.5" stroke-linejoin="round"/>
+    <!-- roof highlight -->
+    <path d="M-4 -50 L-50 40 L-30 44 Z" fill="#FCD34D" opacity="0.34"/>
+    <!-- ridge bar -->
+    <line x1="0" y1="-64" x2="0" y2="62" stroke="#92400E" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
+    <!-- door flap opening -->
+    <path d="M-8 -8 L-30 56 L16 58 Z" fill="#92400E" stroke="#1E293B" stroke-width="4.8" stroke-linejoin="round"/>
+    <!-- door seam -->
+    <line x1="-8" y1="-8" x2="-8" y2="57" stroke="#1E293B" stroke-width="3.6" opacity="0.7"/>
+    <!-- top cap pin -->
+    <circle cx="0" cy="-64" r="6" fill="#FCD34D" stroke="#1E293B" stroke-width="4"/>
+  
+  </g>
+</svg>
