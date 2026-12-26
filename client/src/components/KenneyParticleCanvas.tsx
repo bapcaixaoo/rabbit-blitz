@@ -274,7 +274,7 @@ export function KenneyParticleCanvas({ burstEvent, lowPowerMode }: KenneyParticl
 
     return () => {
       spawnRef.current = null;
-      document.removeEventListener('resize', resize);
+      window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVisibility);
       if (rafId) cancelAnimationFrame(rafId);
     };
